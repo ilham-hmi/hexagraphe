@@ -285,6 +285,7 @@ function proposer(id) {
   else if (partie.essais.length >= ESSAIS_MAX) { partie.fini = true; partie.gagne = false; }
   if (partie.fini) enregistrerStats(partie.gagne, partie.essais.length);
   sauver();
+  themeOuvert = null;   // referme la liste : le nouvel essai apparaît juste en dessous
   $("saisie").value = "";
   $("suggestions").hidden = true;
   afficherTout();

@@ -16,6 +16,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }   /* « hidden » l'emporte toujours sur display */
 html { background: var(--fond); }
 body {
   margin: 0;
@@ -32,12 +33,25 @@ body::before {
     radial-gradient(600px 500px at 50% 100%, #d9f5e8 0%, transparent 70%),
     var(--fond);
 }
-main { max-width: 620px; margin: 0 auto; padding: 0 16px 48px; }
+main { max-width: 1120px; margin: 0 auto; padding: 0 16px 48px; }
+
+/* ---- Mise en page ------------------------------------------------------
+   Ordinateur : carte à gauche (fixe), jeu à droite.
+   Mobile : carte compacte en haut, jeu en dessous, sans défilement. */
+.jeu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }   /* minmax(0,…) : jamais plus large que l'écran */
+@media (min-width: 900px) {
+  .jeu { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .col-carte { position: sticky; top: 12px; }
+  .carte-mystere svg { max-height: calc(100vh - 150px); }
+  .question { justify-content: space-between; }
+  .themes { justify-content: flex-start; }
+  .ou { text-align: left; }
+}
 button { font-family: inherit; }
 
 /* ---- En-tête ---------------------------------------------------------- */
 .entete {
-  max-width: 620px; margin: 0 auto; padding: 22px 16px 4px;
+  max-width: 1120px; margin: 0 auto; padding: 14px 16px 10px;
   display: flex; align-items: center; justify-content: space-between; text-align: center;
 }
 h1 { margin: 0; font-size: 2rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; }
@@ -53,7 +67,10 @@ h1 { margin: 0; font-size: 2rem; font-weight: 900; letter-spacing: -0.02em; line
   font-weight: 900; font-size: 1.1rem; color: var(--violet); cursor: pointer;
 }
 .rond.invisible { visibility: hidden; }
-.consigne { text-align: center; font-size: 1.15rem; font-weight: 800; margin: 10px 0 12px; }
+.question { display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 6px 14px; margin: 4px 0 12px; }
+.consigne { font-size: 1.25rem; font-weight: 900; margin: 0; }
+.ou { margin: 12px 0 8px; font-size: .82rem; font-weight: 800; color: var(--encre-3); text-align: center; }
 
 /* ---- Carte mystère ---------------------------------------------------- */
 .carte-mystere {
@@ -68,8 +85,7 @@ svg path.dep:hover { opacity: .75; }
 .degrade i { flex: 1; height: 8px; border-radius: 99px; display: block; }
 
 /* ---- Vies ------------------------------------------------------------- */
-.zone-saisie { margin-top: 18px; }
-.vies { display: flex; justify-content: center; gap: 6px; margin-bottom: 14px; }
+.vies { display: flex; gap: 6px; }
 .vies span { width: 12px; height: 12px; border-radius: 50%; background: var(--violet); }
 .vies span.perdue { background: #e4def2; }
 
@@ -87,7 +103,7 @@ svg path.dep:hover { opacity: .75; }
 .theme[aria-selected="true"] { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--encre); }
 .choix {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
-  margin: 14px 0 4px; padding: 16px; border-radius: 22px; background: var(--c, #fff);
+  margin: 12px 0 4px; padding: 14px; border-radius: 22px; background: var(--c, #fff);
 }
 .choix button {
   font-size: .92rem; font-weight: 700; cursor: pointer;
@@ -99,7 +115,7 @@ svg path.dep:hover { opacity: .75; }
 .choix button:disabled { cursor: default; opacity: .5; transform: none; box-shadow: none; }
 
 /* ---- Recherche -------------------------------------------------------- */
-.saisie-conteneur { position: relative; margin-top: 14px; }
+.saisie-conteneur { position: relative; }
 #saisie {
   width: 100%; font: inherit; font-weight: 700; padding: 13px 20px;
   border: none; border-radius: 99px; background: var(--carte); color: var(--encre);
@@ -130,7 +146,7 @@ svg path.dep:hover { opacity: .75; }
 .indice.revele { background: #fff; color: var(--encre); box-shadow: var(--ombre-legere); }
 
 /* ---- Essais ----------------------------------------------------------- */
-.essais { list-style: none; padding: 0; margin: 22px 0 0;
+.essais { list-style: none; padding: 0; margin: 18px 0 0;
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .essai {
   background: var(--carte); border-radius: 22px; box-shadow: var(--ombre-legere);
@@ -225,4 +241,31 @@ svg path.dep:hover { opacity: .75; }
   h1 { font-size: 1.6rem; }
   .essais { gap: 8px; }
   .essai { padding: 10px 8px 6px; border-radius: 18px; }
+}
+
+/* ---- Mobile : tout ce qu'il faut pour répondre tient dans l'écran ------ */
+@media (max-width: 899px) {
+  .entete { padding-top: 10px; }
+  .logo { font-size: 2.1rem; }
+  .carte-mystere { padding: 10px 10px 8px; }
+  .carte-mystere svg { max-height: 34vh; }
+  .ou { display: none; }
+  .question { margin: 0 0 10px; }
+  .consigne { font-size: 1.1rem; }
+  /* Thèmes sur une seule ligne qui défile horizontalement */
+  .themes {
+    flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto;
+    margin: 0 -16px; padding: 4px 16px 6px; scrollbar-width: none;
+  }
+  .themes::-webkit-scrollbar { display: none; }
+  .theme { flex: none; }
+  .themes { margin-top: 10px; }
+  /* Réponses du thème : bandeau de 3 lignes qui défile horizontalement */
+  .choix {
+    display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto);
+    justify-content: start; gap: 8px; overflow-x: auto; scrollbar-width: none;
+    margin: 8px -16px 0; padding: 12px 16px; border-radius: 0;
+  }
+  .choix::-webkit-scrollbar { display: none; }
+  .choix button { white-space: nowrap; }
 }
