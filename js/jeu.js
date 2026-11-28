@@ -14,8 +14,7 @@ const CLE_PLANNING = "carte-mystere";          // identique à pipeline/build.py
 // Indices : chacun se débloque après N mauvaises réponses, puis s'ouvre d'un clic.
 const INDICES = [
   { apres: 2, titre: "Thème" },
-  { apres: 3, titre: "Carte proche" },
-  { apres: 4, titre: "Initiale" },
+  { apres: 4, titre: "Carte proche" },
 ];
 // Rampe chaude jaune → orange → rose → violet. La clarté baisse régulièrement
 // d'un bout à l'autre : l'ordre reste lisible pour les daltoniens.
@@ -344,13 +343,10 @@ function carteProche() {
 function texteIndice(k) {
   const v = D.catalogue[mystere];
   if (k === 0) return D.theme[v.theme].nom;
-  if (k === 1) {
-    // Choisie au moment du clic puis mémorisée : l'indice ne change plus ensuite.
-    const p = D.catalogue[partie.proche];
-    const pct = Math.round(Math.abs(correlation(p.id, mystere)) * 100);
-    return `${p.court} · ${pct} %${correlation(p.id, mystere) < 0 ? " (inversée)" : ""}`;
-  }
-  return `Commence par « ${v.court[0].toUpperCase()} »`;
+  // Carte proche : choisie au moment du clic puis mémorisée, elle ne change plus ensuite.
+  const p = D.catalogue[partie.proche];
+  const pct = Math.round(Math.abs(correlation(p.id, mystere)) * 100);
+  return `${p.court} · ${pct} %${correlation(p.id, mystere) < 0 ? " (inversée)" : ""}`;
 }
 
 function ouvrirIndice(k) {
@@ -365,7 +361,7 @@ function afficherIndices() {
   zone.innerHTML = "";
   if (partie.fini) return;
   const erreurs = partie.essais.length;
-  // Trois cases toujours visibles : en pointillés (verrouillée), pleine (à ouvrir), ou ouverte.
+  // Deux cases toujours visibles : en pointillés (verrouillée), pleine (à ouvrir), ou ouverte.
   INDICES.forEach((ind, k) => {
     const el = document.createElement(partie.indices.includes(k) ? "div" : "button");
     if (partie.indices.includes(k)) {
@@ -538,6 +534,7 @@ async function demarrer() {
   if (typeof partie.indices === "number") {
     partie.indices = Array.from({ length: Math.min(partie.indices, 1) }, (_, i) => i);
   }
+  partie.indices = partie.indices.filter((k) => k < INDICES.length && (k !== 1 || partie.proche));
 
   // Les valeurs de la carte mystère ne s'affichent qu'une fois la partie finie.
   dessinerCarte($("carte-mystere"), mystere, { montrerValeurs: () => partie.fini });

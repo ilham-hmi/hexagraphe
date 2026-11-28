@@ -129,8 +129,8 @@ svg path.dep:hover { opacity: .75; }
 .suggestions .vide { color: var(--encre-3); cursor: default; font-weight: 600; }
 
 /* ---- Indices ---------------------------------------------------------- */
-/* Indices : trois cases toujours visibles, sous la question */
-.indices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
+/* Indices : deux cases toujours visibles, sous la question */
+.indices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
 .indice {
   font: inherit; text-align: left; border-radius: 16px; padding: 9px 12px; min-height: 54px;
   display: flex; flex-direction: column; justify-content: center; gap: 2px;
