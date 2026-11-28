@@ -411,7 +411,7 @@ function afficherFin() {
       ${v.annee && v.annee !== "—" ? `(${v.annee})` : ""}</p>
     <button class="bouton" id="partager" type="button">Partager mon score</button>
     <p><button class="lien" id="autre-archive" type="button">Jouer une ancienne carte</button></p>
-    ${archive ? `<p class="prochaine">Partie d'archive : hors statistiques.</p>` : `
+    ${archive ? `<p class="prochaine">Ancienne carte : elle ne compte pas dans votre série ni vos statistiques.</p>` : `
     <div class="stats">
       <div><b>${s.jouees}</b><span>parties</span></div>
       <div><b>${s.jouees ? Math.round((100 * s.gagnees) / s.jouees) : 0}%</b><span>gagnées</span></div>
