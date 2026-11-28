@@ -282,12 +282,49 @@ function clavier(e) {
 // ---------------------------------------------------------------------------
 // Déroulement de la partie
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Mesure d'audience (GoatCounter) : anonyme, sans cookie.
+// Si le script est bloqué (bloqueur de pub…), rien n'est envoyé et le jeu
+// fonctionne normalement.
+// ---------------------------------------------------------------------------
+function suivre(evenement) {
+  try {
+    if (window.goatcounter && typeof window.goatcounter.count === "function") {
+      window.goatcounter.count({ path: evenement, title: evenement, event: true });
+    }
+  } catch { /* la mesure ne doit jamais gêner le jeu */ }
+}
+
+function aujourdhuiISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Premier essai d'une partie : partie du jour (nouveau / revenu) ou archive. */
+function signalerDebutPartie() {
+  if (archive) { suivre("archive-jouee"); return; }
+  suivre("partie-commencee");
+  try {
+    const derniere = localStorage.getItem("lcm-derniere-partie");
+    // Les joueurs d'avant la mise en place de la mesure ont déjà des statistiques.
+    const dejaJoue = derniere || lireStats().jouees > 0;
+    if (!dejaJoue) suivre("joueur-nouveau");
+    else if (derniere !== aujourdhuiISO()) suivre("joueur-revenu");
+    localStorage.setItem("lcm-derniere-partie", aujourdhuiISO());
+  } catch { /* localStorage indisponible (navigation privée stricte…) */ }
+}
+
 function proposer(id) {
   if (partie.fini || partie.essais.includes(id)) return;
+  const premierEssai = partie.essais.length === 0;
   partie.essais.push(id);
   if (id === mystere) { partie.fini = true; partie.gagne = true; }
   else if (partie.essais.length >= ESSAIS_MAX) { partie.fini = true; partie.gagne = false; }
-  if (partie.fini) enregistrerStats(partie.gagne, partie.essais.length);
+  if (premierEssai) signalerDebutPartie();
+  if (partie.fini) {
+    enregistrerStats(partie.gagne, partie.essais.length);
+    if (!archive) suivre(partie.gagne ? "partie-gagnee" : "partie-perdue");
+  }
   sauver();
   themeOuvert = null;   // referme la liste : le nouvel essai apparaît juste en dessous
   $("saisie").value = "";
@@ -400,6 +437,7 @@ function texteDePartage() {
 }
 
 async function partager() {
+  suivre("partage");
   const texte = texteDePartage();
   try {
     await navigator.clipboard.writeText(texte);
