@@ -8,7 +8,7 @@
   --violet: #7c5cff;
   --violet-doux: #efeaff;
   --corail: #ff6b6b;
-  --vert: #2fbf71;
+  --turquoise: #2ec4b6;   /* réponse trouvée (vert d'eau) */
   --rayon: 28px;
   --ombre: 0 10px 30px rgba(73, 45, 120, .10), 0 2px 6px rgba(73, 45, 120, .06);
   --ombre-legere: 0 4px 14px rgba(73, 45, 120, .08);
@@ -160,7 +160,7 @@ svg path.dep:hover { opacity: .75; }
   background: var(--carte); border-radius: 22px; box-shadow: var(--ombre-legere);
   padding: 12px 12px 8px; animation: apparition .35s ease-out;
 }
-.essai.trouve { box-shadow: 0 0 0 3px var(--vert), var(--ombre-legere); }
+.essai.trouve { box-shadow: 0 0 0 3px var(--turquoise), var(--ombre-legere); }
 .essai .haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .essai .nom { font-weight: 800; font-size: .9rem; line-height: 1.25; }
 .essai .score {
@@ -170,7 +170,7 @@ svg path.dep:hover { opacity: .75; }
 .score.froid { background: #ffe1e1; color: #b3261e; }
 .score.tiede { background: #ffe9cc; color: #a34f00; }
 .score.chaud { background: #fff1b8; color: #7a5b00; }
-.score.gagne { background: #d4f5e2; color: #17713f; }
+.score.gagne { background: #d3f5f1; color: #0f766e; }
 .essai .tag { display: inline-block; margin-top: 4px; font-size: .72rem; font-weight: 800;
   color: var(--violet); background: var(--violet-doux); border-radius: 99px; padding: 1px 8px; }
 .essai svg { width: 100%; height: auto; display: block; margin-top: 4px; }
@@ -231,7 +231,7 @@ svg path.dep:hover { opacity: .75; }
 .liste-archives .etat { font-size: .78rem; font-weight: 800; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
 .etat.a-jouer { background: #f1eef8; color: var(--encre-2); }
 .etat.en-cours { background: #fff1b8; color: #7a5b00; }
-.etat.gagne { background: #d4f5e2; color: #17713f; }
+.etat.gagne { background: #d3f5f1; color: #0f766e; }
 .etat.perdu { background: #ffe1e1; color: #b3261e; }
 
 /* ---- Divers ----------------------------------------------------------- */
