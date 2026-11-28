@@ -346,26 +346,30 @@ function afficherIndices() {
   zone.innerHTML = "";
   if (partie.fini) return;
   const erreurs = partie.essais.length;
-  // Indices déjà révélés
+  // Ampoule dessinée en SVG (pas d'emoji)
+  const ampoule = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>`;
+  // Indices déjà révélés : encadrés bien visibles
   for (let k = 0; k < partie.indices; k++) {
     const p = document.createElement("span");
     p.className = "indice revele";
-    p.textContent = texteIndice(k);
+    p.innerHTML = `${ampoule}<span><b>Indice ${k + 1}</b> · ${texteIndice(k)}</span>`;
     zone.appendChild(p);
   }
-  // Prochain indice : disponible, ou juste « dans N essais »
+  // Prochain indice : gros bouton jaune s'il est disponible, sinon une simple mention
   const suivant = INDICES[partie.indices];
   if (!suivant) return;
   const b = document.createElement("button");
   b.type = "button";
   if (erreurs >= suivant.apres) {
     b.className = "indice dispo";
-    b.textContent = "Voir un indice";
+    b.innerHTML = `${ampoule}Voir un indice`;
     b.addEventListener("click", () => { partie.indices++; sauver(); afficherIndices(); });
   } else {
     const n = suivant.apres - erreurs;
     b.className = "indice";
-    b.textContent = `Indice dans ${n} essai${n > 1 ? "s" : ""}`;
+    b.innerHTML = `${ampoule}Indice débloqué dans ${n} essai${n > 1 ? "s" : ""}`;
     b.disabled = true;
   }
   zone.appendChild(b);

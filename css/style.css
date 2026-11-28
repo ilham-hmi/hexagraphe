@@ -129,14 +129,24 @@ svg path.dep:hover { opacity: .75; }
 .suggestions .vide { color: var(--encre-3); cursor: default; font-weight: 600; }
 
 /* ---- Indices ---------------------------------------------------------- */
-.indices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+/* Indices : séparés des thèmes, juste sous la question */
+.indices { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0 0 12px; }
 .indice {
-  font-size: .85rem; font-weight: 800; padding: 7px 14px; border-radius: 99px; border: none;
-  background: transparent; color: var(--encre-3);
+  display: inline-flex; align-items: center; gap: 7px; border: none; background: none;
+  font-size: .8rem; font-weight: 800; color: var(--encre-3); padding: 0;
 }
-.indice.dispo { background: #fff1c2; color: #8a5a00; cursor: pointer; box-shadow: var(--ombre-legere); }
+.indice svg { flex: none; }
+.indice.dispo {
+  font-size: .9rem; color: #6b4a00; cursor: pointer; padding: 8px 16px 8px 12px; border-radius: 99px;
+  background: linear-gradient(90deg, #ffe27a, #ffc94d); box-shadow: 0 6px 16px rgba(255, 180, 0, .35);
+  animation: appel 1.6s ease-in-out 2;
+}
 .indice.dispo:hover { transform: translateY(-1px); }
-.indice.revele { background: #fff; color: var(--encre); box-shadow: var(--ombre-legere); }
+.indice.revele {
+  font-size: .88rem; color: var(--encre); background: #fff4c7; border-radius: 14px; padding: 7px 14px 7px 12px;
+}
+.indice.revele b { color: #8a5a00; }
+@keyframes appel { 50% { transform: scale(1.06); } }
 
 /* ---- Essais ----------------------------------------------------------- */
 .essais { list-style: none; padding: 0; margin: 18px 0 0;
@@ -282,10 +292,7 @@ svg path.dep:hover { opacity: .75; }
   .theme { font-size: .8rem; padding: 6px 12px; }
   .theme[aria-selected="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--encre); }
   .choix { gap: 6px; padding: 10px; margin-top: 10px; border-radius: 18px; justify-content: flex-start; }
-  .indices { justify-content: flex-start; }
   .choix button { font-size: .8rem; padding: 6px 11px; }
-  .indices { margin-top: 10px; }
-  .indice { font-size: .78rem; padding: 5px 12px; }
   .essai .nom { font-size: .82rem; }
   .essai .score { font-size: .85rem; }
   .fin { padding: 18px; }
