@@ -39,14 +39,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 16px 48px; }
    Ordinateur : carte à gauche (fixe), jeu à droite.
    Mobile : carte compacte en haut, jeu en dessous, sans défilement. */
 .jeu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }   /* minmax(0,…) : jamais plus large que l'écran */
-@media (min-width: 900px) {
-  .jeu { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
-  .col-carte { position: sticky; top: 12px; }
-  .carte-mystere svg { max-height: calc(100vh - 150px); }
-  .question { justify-content: space-between; }
-  .themes { justify-content: flex-start; }
-  .ou { text-align: left; }
-}
+/* (styles ordinateur : en fin de fichier, pour l'emporter sur les règles générales) */
 button { font-family: inherit; }
 
 /* ---- En-tête ---------------------------------------------------------- */
@@ -268,4 +261,34 @@ svg path.dep:hover { opacity: .75; }
   }
   .choix::-webkit-scrollbar { display: none; }
   .choix button { white-space: nowrap; }
+}
+
+/* ---- Ordinateur (≥ 900 px) : placé en dernier pour l'emporter ---------- */
+@media (min-width: 900px) {
+  .jeu { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .col-carte { position: sticky; top: 12px; }
+  .carte-mystere svg { max-height: calc(100vh - 150px); }
+  .question { justify-content: space-between; }
+  .themes { justify-content: flex-start; }
+  .ou { text-align: left; }
+  /* Colonne de jeu plus compacte : le texte ne doit pas écraser la carte */
+  .question { margin: 2px 0 10px; }
+  .consigne { font-size: 1.05rem; }
+  .vies { gap: 5px; }
+  .vies span { width: 10px; height: 10px; }
+  #saisie { font-size: .9rem; padding: 10px 18px; }
+  .ou { margin: 10px 0 6px; font-size: .74rem; }
+  .themes { gap: 6px; }
+  .theme { font-size: .8rem; padding: 6px 12px; }
+  .theme[aria-selected="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--encre); }
+  .choix { gap: 6px; padding: 10px; margin-top: 10px; border-radius: 18px; justify-content: flex-start; }
+  .indices { justify-content: flex-start; }
+  .choix button { font-size: .8rem; padding: 6px 11px; }
+  .indices { margin-top: 10px; }
+  .indice { font-size: .78rem; padding: 5px 12px; }
+  .essai .nom { font-size: .82rem; }
+  .essai .score { font-size: .85rem; }
+  .fin { padding: 18px; }
+  .fin .reponse { font-size: 1.3rem; }
+  .fin .explication { font-size: .92rem; }
 }
