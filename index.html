@@ -3,52 +3,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>La Carte Mystère — devinez la carte du jour</title>
+  <meta name="color-scheme" content="light">
+  <title>Hexagraphe — devinez la carte du jour</title>
   <meta name="description" content="Chaque jour, une carte de France colorée selon une statistique réelle. À vous de deviner laquelle !">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g'><stop offset='0' stop-color='%23ff8a3d'/><stop offset='.5' stop-color='%23ff4f8b'/><stop offset='1' stop-color='%237c5cff'/></linearGradient></defs><circle cx='50' cy='50' r='46' fill='url(%23g)'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="entete">
-    <h1>La Carte Mystère <span id="numero" class="numero"></span></h1>
-    <p class="consigne">Que représente cette carte ? Chaque département est coloré selon une statistique réelle.
-      Plus c'est foncé, plus la valeur est élevée.</p>
+    <button class="rond" id="bouton-aide" type="button" aria-label="Comment jouer ?">?</button>
+    <div>
+      <h1 class="logo">Hexagraphe</h1>
+      <p class="numero" id="numero"></p>
+    </div>
+    <span class="rond invisible" aria-hidden="true"></span>
   </header>
 
   <main>
-    <section class="mystere">
-      <figure class="carte-mystere">
-        <svg id="carte-mystere" role="img" aria-label="Carte mystère des départements"></svg>
-        <div class="degrade" aria-hidden="true"><span>faible</span><i></i><span>élevé</span></div>
-      </figure>
+    <p class="consigne">Que montre cette carte ?</p>
 
-      <div id="zone-saisie" class="zone-saisie">
-        <label for="saisie" class="essais-restants" id="essais-restants"></label>
-        <div class="saisie-conteneur">
-          <input id="saisie" type="text" autocomplete="off" spellcheck="false"
-                 placeholder="Tapez une statistique : soleil, boulangeries, âge…"
-                 role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list">
-          <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
-        </div>
+    <figure class="carte-mystere">
+      <svg id="carte-mystere" role="img" aria-label="Carte à deviner"></svg>
+      <div class="degrade" aria-hidden="true"><span>peu</span><i></i><span>beaucoup</span></div>
+    </figure>
+
+    <div id="zone-saisie" class="zone-saisie">
+      <div class="vies" id="vies" aria-live="polite"></div>
+      <div id="themes" class="themes" role="tablist"></div>
+      <div id="choix" class="choix" hidden></div>
+      <div class="saisie-conteneur">
+        <input id="saisie" type="text" autocomplete="off" spellcheck="false"
+               placeholder="Ou cherchez : pain, soleil, vin…"
+               role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list">
+        <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
       </div>
-
       <div id="indices" class="indices"></div>
-      <div id="fin" class="fin" hidden></div>
-    </section>
+    </div>
 
-    <section>
-      <h2 id="titre-essais" class="titre-essais" hidden>Vos essais</h2>
-      <ol id="essais" class="essais"></ol>
-    </section>
+    <div id="fin" class="fin" hidden></div>
+
+    <ol id="essais" class="essais"></ol>
   </main>
 
-  <footer class="pied">
-    <p>Proximité = corrélation de rang (Spearman) entre votre proposition et la carte mystère,
-      sur les 96 départements de métropole. « Inversée » : les deux cartes sont proches,
-      mais en négatif l'une de l'autre.</p>
-    <p>Données : INSEE (Licence Ouverte), geo.api.gouv.fr, Open-Meteo (CC BY 4.0).
-      Contours : france-geojson (G. David).</p>
-  </footer>
+  <dialog id="aide" class="aide-fenetre">
+    <h2>Comment jouer ?</h2>
+    <p>Chaque jour, une carte de France colorée selon une statistique réelle.
+      <b>Plus la couleur est foncée, plus il y en a.</b></p>
+    <p>Choisissez une réponse : sa carte s'affiche avec un <b>% de ressemblance</b>.
+      Plus il est haut, plus vous chauffez !</p>
+    <p>6 essais. Des indices se débloquent en route.</p>
+    <p class="petit">« inversée » : les cartes se ressemblent, mais en négatif.
+      Le % est une corrélation de rang (Spearman) sur les 96 départements de métropole.</p>
+    <p class="petit">Données : INSEE (Licence Ouverte), geo.api.gouv.fr, Open-Meteo (CC BY 4.0).
+      Contours : france-geojson.</p>
+    <form method="dialog"><button class="bouton">C'est parti !</button></form>
+  </dialog>
 
   <div id="infobulle" class="infobulle" hidden></div>
   <div id="toast" class="toast" role="status" hidden></div>

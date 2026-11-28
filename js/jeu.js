@@ -1,4 +1,4 @@
-/* La Carte Mystère — logique du jeu.
+/* Hexagraphe — logique du jeu.
  *
  * Lit les fichiers produits par pipeline/build.py (dossier data/),
  * dessine les cartes avec D3 et garde la partie dans le navigateur
@@ -13,12 +13,13 @@ const ESSAIS_MAX = 6;
 const CLE_PLANNING = "carte-mystere";          // identique à pipeline/build.py
 // Indices : débloqués après N mauvaises réponses.
 const INDICES = [
-  { apres: 2, titre: "Catégorie" },
+  { apres: 2, titre: "Thème" },
   { apres: 3, titre: "Valeur la plus haute" },
   { apres: 4, titre: "Valeur la plus basse" },
 ];
-// Rampe bleue mono-teinte (clair = faible, foncé = élevé), lisible par les daltoniens.
-const RAMPE = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#2a78d6", "#1c5cab", "#104281", "#0d366b"];
+// Rampe chaude jaune → orange → rose → violet. La clarté baisse régulièrement
+// d'un bout à l'autre : l'ordre reste lisible pour les daltoniens.
+const RAMPE = ["#fff3b0", "#ffd36e", "#ffa94d", "#ff7b54", "#f2547d", "#c4459b", "#8a3fa8", "#4f2a8c"];
 const couleur = d3.interpolateRgbBasis(RAMPE);
 
 // ---------------------------------------------------------------------------
@@ -73,8 +74,10 @@ async function charger() {
     lire("departements.geojson"), lire("catalogue.json"), lire("valeurs.json"),
     lire("correlations.json"), lire("planning.json"),
   ]);
-  D.catalogue = Object.fromEntries(catalogue.map((v) => [v.id, v]));
-  D.liste = catalogue;
+  D.themes = catalogue.themes;                         // [{id, nom}]
+  D.theme = Object.fromEntries(D.themes.map((t) => [t.id, t]));
+  D.liste = catalogue.variables;
+  D.catalogue = Object.fromEntries(D.liste.map((v) => [v.id, v]));
   D.deps = valeurs.departements;                       // [{code, nom}] dans l'ordre des valeurs
   D.valeurs = valeurs.valeurs;                         // id -> [valeur par département]
   D.indexCorr = Object.fromEntries(correlations.ids.map((id, i) => [id, i]));
@@ -181,19 +184,20 @@ function chercher(texte) {
   return D.liste
     .filter((v) => !partie.essais.includes(v.id))
     .map((v) => {
-      // Chaque mot tapé doit être le début d'un mot du nom ou de la catégorie
-      // (« ag » → agriculture), ou, s'il fait 4 lettres ou plus, apparaître
-      // n'importe où (« soleil » → ensoleillement).
-      const texte = sansAccents(`${v.nom} ${v.categorie}`);
-      const motsCible = texte.split(/[\s'’()\-]+/);
+      // On cherche dans le nom court, le nom complet, les mots-clés et le thème.
+      // Chaque mot tapé doit être le début d'un mot (« ag » → agriculture), ou,
+      // s'il fait 4 lettres ou plus, apparaître n'importe où (« soleil » → ensoleillement).
+      const noms = sansAccents(`${v.court} ${v.nom}`);
+      const motsCible = sansAccents(`${noms} ${v.mots} ${D.theme[v.theme].nom}`).split(/[\s'’()\-+/]+/);
       const debut = (m) => motsCible.some((c) => c.startsWith(m));
-      if (!mots.every((m) => debut(m) || (m.length >= 4 && texte.includes(m)))) return null;
-      // Classement : début du nom, puis début d'un mot, puis milieu de mot.
-      const score = sansAccents(v.nom).startsWith(mots[0]) ? 0 : mots.every(debut) ? 1 : 2;
+      // Le milieu de mot ne s'applique qu'aux noms (pas aux mots-clés : « pluvieux » ≠ « vieux »).
+      if (!mots.every((m) => debut(m) || (m.length >= 4 && noms.includes(m)))) return null;
+      // Classement : début du nom court, puis début d'un mot, puis milieu de mot.
+      const score = sansAccents(v.court).startsWith(mots[0]) ? 0 : mots.every(debut) ? 1 : 2;
       return { v, score };
     })
     .filter(Boolean)
-    .sort((a, b) => a.score - b.score || a.v.nom.localeCompare(b.v.nom, "fr"))
+    .sort((a, b) => a.score - b.score || a.v.court.localeCompare(b.v.court, "fr"))
     .slice(0, 8)
     .map((x) => x.v);
 }
@@ -211,7 +215,8 @@ function afficherSuggestions() {
   suggestionsCourantes.forEach((v, i) => {
     const li = document.createElement("li");
     li.setAttribute("role", "option");
-    li.innerHTML = `<span>${v.nom}</span><span class="cat">${v.categorie}</span>`;
+    const t = D.theme[v.theme];
+    li.innerHTML = `<span>${v.court}</span><span class="cat">${t.nom}</span>`;
     li.addEventListener("mousedown", (e) => { e.preventDefault(); proposer(v.id); });
     ul.appendChild(li);
   });
@@ -262,9 +267,14 @@ function carre(id) {
   return pct >= 60 ? "🟨" : pct >= 30 ? "🟧" : "🟥";
 }
 
+function classeScore(id) {
+  if (id === mystere) return "gagne";
+  const { pct } = scoreDe(id);
+  return pct >= 60 ? "chaud" : pct >= 30 ? "tiede" : "froid";
+}
+
 function afficherEssais() {
   const ol = $("essais");
-  $("titre-essais").hidden = partie.essais.length === 0;
   ol.innerHTML = "";
   // Du plus récent au plus ancien.
   [...partie.essais].reverse().forEach((id) => {
@@ -272,14 +282,14 @@ function afficherEssais() {
     const { pct, inverse } = scoreDe(id);
     const li = document.createElement("li");
     li.className = "essai" + (id === mystere ? " trouve" : "");
+    li.title = v.nom;   // le nom précis reste accessible au survol
     li.innerHTML = `
-      <div class="entete-essai">
-        <span class="nom">${v.nom}</span>
-        <span class="score">${carre(id)} ${pct} %</span>
+      <div class="haut">
+        <span class="nom">${v.court}</span>
+        <span class="score ${classeScore(id)}">${id === mystere ? "Trouvé" : `${pct}%`}</span>
       </div>
-      <div class="barre"><i style="width:${pct}%"></i></div>
-      <div class="detail">${v.categorie}${inverse ? '<span class="tag">↔ inversée</span>' : ""}</div>
-      <svg role="img" aria-label="Carte : ${v.nom}"></svg>`;
+      ${inverse ? '<span class="tag">inversée</span>' : ""}
+      <svg role="img" aria-label="Carte : ${v.court}"></svg>`;
     ol.appendChild(li);
     dessinerCarte(li.querySelector("svg"), id, { montrerValeurs: true });
   });
@@ -288,7 +298,7 @@ function afficherEssais() {
 function texteIndice(k) {
   const v = D.catalogue[mystere];
   const vals = D.valeurs[mystere];
-  if (k === 0) return `Catégorie : ${v.categorie}`;
+  if (k === 0) return `Thème : ${D.theme[v.theme].nom}`;
   const i = k === 1 ? d3.maxIndex(vals) : d3.minIndex(vals);
   return `${k === 1 ? "Plus haut" : "Plus bas"} : ${D.deps[i].nom}`;
 }
@@ -298,24 +308,29 @@ function afficherIndices() {
   zone.innerHTML = "";
   if (partie.fini) return;
   const erreurs = partie.essais.length;
-  INDICES.forEach((ind, k) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    if (k < partie.indices) {
-      b.className = "indice revele";
-      b.textContent = "💡 " + texteIndice(k);
-      b.disabled = true;
-    } else if (erreurs >= ind.apres && k === partie.indices) {
-      b.className = "indice dispo";
-      b.textContent = `💡 Indice : ${ind.titre.toLowerCase()}`;
-      b.addEventListener("click", () => { partie.indices++; sauver(); afficherIndices(); });
-    } else {
-      b.className = "indice";
-      b.textContent = `🔒 ${ind.titre} (après ${ind.apres} essais)`;
-      b.disabled = true;
-    }
-    zone.appendChild(b);
-  });
+  // Indices déjà révélés
+  for (let k = 0; k < partie.indices; k++) {
+    const p = document.createElement("span");
+    p.className = "indice revele";
+    p.textContent = texteIndice(k);
+    zone.appendChild(p);
+  }
+  // Prochain indice : disponible, ou juste « dans N essais »
+  const suivant = INDICES[partie.indices];
+  if (!suivant) return;
+  const b = document.createElement("button");
+  b.type = "button";
+  if (erreurs >= suivant.apres) {
+    b.className = "indice dispo";
+    b.textContent = "Voir un indice";
+    b.addEventListener("click", () => { partie.indices++; sauver(); afficherIndices(); });
+  } else {
+    const n = suivant.apres - erreurs;
+    b.className = "indice";
+    b.textContent = `Indice dans ${n} essai${n > 1 ? "s" : ""}`;
+    b.disabled = true;
+  }
+  zone.appendChild(b);
 }
 
 function texteDePartage() {
@@ -323,9 +338,9 @@ function texteDePartage() {
     id === mystere ? "🟩" : `${carre(id)} ${scoreDe(id).pct}%`).join(" ");
   const bilan = partie.gagne
     ? `trouvée en ${partie.essais.length} essai${partie.essais.length > 1 ? "s" : ""}`
-    : "pas trouvée ❌";
-  const indices = partie.indices ? ` (💡×${partie.indices})` : "";
-  return `Carte mystère n°${jour} 🗺️\n${carres}\n${bilan}${indices}\n${location.origin}${location.pathname}`;
+    : "pas trouvée";
+  const indices = partie.indices ? ` (${partie.indices} indice${partie.indices > 1 ? "s" : ""})` : "";
+  return `Hexagraphe n°${jour}\n${carres}\n${bilan}${indices}\n${location.origin}${location.pathname}`;
 }
 
 async function partager() {
@@ -344,21 +359,20 @@ function afficherFin() {
   if (!partie.fini) { zone.hidden = true; return; }
   const v = D.catalogue[mystere];
   const s = lireStats();
+  const n = partie.essais.length;
   zone.innerHTML = `
-    <h2 class="resultat ${partie.gagne ? "gagne" : "perdu"}">
-      ${partie.gagne ? "Bravo, trouvé !" : "Perdu… c'était :"}</h2>
-    <p class="reponse">${v.nom}</p>
+
+    <h2>${partie.gagne ? `Trouvé en ${n} essai${n > 1 ? "s" : ""} !` : "Raté ! C'était…"}</h2>
+    <p class="reponse">${v.court}</p>
     <p class="explication">${v.explication}</p>
-    <p class="source">Source : <a href="${v.source_url}" target="_blank" rel="noopener">${v.source}</a>
-      ${v.annee && v.annee !== "—" ? `(${v.annee})` : ""} · Unité : ${v.unite}.
-      Survolez la carte pour voir les valeurs.</p>
-    <button class="bouton" id="partager" type="button">📋 Partager mon résultat</button>
-    ${archive ? `<p class="prochaine">Partie d'archive : elle ne compte pas dans vos statistiques.</p>` : `
+    <p class="source">${v.nom} · <a href="${v.source_url}" target="_blank" rel="noopener">${v.source}</a>
+      ${v.annee && v.annee !== "—" ? `(${v.annee})` : ""}</p>
+    <button class="bouton" id="partager" type="button">Partager mon score</button>
+    ${archive ? `<p class="prochaine">Partie d'archive : hors statistiques.</p>` : `
     <div class="stats">
       <div><b>${s.jouees}</b><span>parties</span></div>
-      <div><b>${s.jouees ? Math.round((100 * s.gagnees) / s.jouees) : 0} %</b><span>réussite</span></div>
+      <div><b>${s.jouees ? Math.round((100 * s.gagnees) / s.jouees) : 0}%</b><span>gagnées</span></div>
       <div><b>${s.serie}</b><span>série</span></div>
-      <div><b>${s.serieMax}</b><span>record</span></div>
     </div>
     <p class="prochaine" id="prochaine"></p>`}`;
   zone.hidden = false;
@@ -373,16 +387,65 @@ function compteARebours() {
   const demain = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() + 1);
   const ms = demain - maintenant;
   const h = Math.floor(ms / 36e5), m = Math.floor((ms % 36e5) / 6e4);
-  el.textContent = `Prochaine carte dans ${h} h ${String(m).padStart(2, "0")} min.`;
+  el.textContent = `Nouvelle carte dans ${h} h ${String(m).padStart(2, "0")}`;
   clearTimeout(compteARebours.t);
   compteARebours.t = setTimeout(compteARebours, 30e3);
+}
+
+// ---------------------------------------------------------------------------
+// Thèmes : le joueur voit toutes les réponses possibles, rangées par thème
+// ---------------------------------------------------------------------------
+let themeOuvert = null;
+// Une couleur pastel par thème (dans l'ordre des thèmes)
+const PASTELS = ["#fff0b3", "#d8f3dc", "#ffe0e9", "#ffd6e0", "#e0ecff", "#ffe5cc", "#d9f7f0",
+                 "#ece4ff", "#ffeccc", "#dff6ff", "#e8e8f8", "#e3f9d6", "#ffe1d6"];
+const couleurTheme = (id) => PASTELS[D.themes.findIndex((t) => t.id === id) % PASTELS.length];
+
+function afficherThemes() {
+  const grille = $("themes");
+  grille.innerHTML = "";
+  D.themes.forEach((t) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "theme";
+    b.style.setProperty("--c", couleurTheme(t.id));
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", themeOuvert === t.id ? "true" : "false");
+    b.textContent = t.nom;
+    b.addEventListener("click", () => {
+      themeOuvert = themeOuvert === t.id ? null : t.id;
+      afficherThemes();
+    });
+    grille.appendChild(b);
+  });
+
+  const choix = $("choix");
+  choix.innerHTML = "";
+  choix.hidden = !themeOuvert;
+  if (!themeOuvert) return;
+  choix.style.setProperty("--c", couleurTheme(themeOuvert));
+  D.liste
+    .filter((v) => v.theme === themeOuvert)
+    .forEach((v) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      const deja = partie.essais.includes(v.id);
+      b.textContent = deja ? `${v.court} · ${scoreDe(v.id).pct}%` : v.court;
+      b.title = v.nom;
+      b.disabled = deja;
+      b.addEventListener("click", () => proposer(v.id));
+      choix.appendChild(b);
+    });
 }
 
 function afficherTout() {
   const restants = ESSAIS_MAX - partie.essais.length;
   $("zone-saisie").hidden = partie.fini;
-  $("essais-restants").textContent =
-    `${restants} essai${restants > 1 ? "s" : ""} restant${restants > 1 ? "s" : ""}`;
+  // Essais restants sous forme de pastilles
+  $("vies").innerHTML = Array.from({ length: ESSAIS_MAX },
+    (_, i) => `<span class="${i < restants ? "" : "perdue"}"></span>`).join("");
+  $("vies").setAttribute("aria-label", `${restants} essais restants`);
+  if (!partie.fini) afficherThemes();
   afficherIndices();
   afficherEssais();
   afficherFin();
@@ -404,7 +467,7 @@ async function demarrer() {
   const code = D.planning.jours[jour - 1];
   if (!code) {
     document.querySelector("main").innerHTML =
-      `<p class="message">Pas de carte mystère pour ce jour (n°${jour}). Revenez bientôt !</p>`;
+      `<p class="message">Pas de carte pour ce jour (n°${jour}). Revenez bientôt !</p>`;
     return;
   }
   mystere = decoder(code, jour);
@@ -415,6 +478,13 @@ async function demarrer() {
   dessinerCarte($("carte-mystere"), mystere, { montrerValeurs: () => partie.fini });
   document.querySelector(".degrade i").style.background =
     `linear-gradient(to right, ${RAMPE.join(",")})`;
+
+  // Aide : bouton « ? », et ouverture automatique à la toute première visite.
+  $("bouton-aide").addEventListener("click", () => $("aide").showModal());
+  if (!localStorage.getItem("lcm-vu")) {
+    localStorage.setItem("lcm-vu", "1");
+    $("aide").showModal();
+  }
 
   $("saisie").addEventListener("input", afficherSuggestions);
   $("saisie").addEventListener("keydown", clavier);
