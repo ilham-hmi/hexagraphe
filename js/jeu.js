@@ -4,8 +4,8 @@
  * dessine les cartes avec D3 et garde la partie dans le navigateur
  * (localStorage). Aucun serveur nécessaire.
  *
- * Astuce de test : ajoutez ?jour=5 à l'adresse pour jouer le puzzle n°5
- * (les parties d'archive ne comptent pas dans les statistiques).
+ * Les cartes passées se jouent depuis le bouton Archives (adresse ?jour=N).
+ * Elles ne comptent pas dans les statistiques ; les jours futurs sont refusés.
  */
 "use strict";
 
@@ -131,22 +131,59 @@ function dessinerCarte(svg, idVariable, { montrerValeurs }) {
 // ---------------------------------------------------------------------------
 // État de la partie (localStorage)
 // ---------------------------------------------------------------------------
-let jour, mystere, archive, partie;
+let jour, mystere, archive, partie, nAujourdhui;
 
-function numeroDuJour() {
-  const p = new URLSearchParams(location.search).get("jour");
-  if (p) return { n: parseInt(p, 10), archive: true };
+function dateDuJour(n) {
   const [a, m, j] = D.planning.debut.split("-").map(Number);
-  const debut = new Date(a, m - 1, j);
-  const auj = new Date();
-  const aujMinuit = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate());
-  return { n: Math.round((aujMinuit - debut) / 864e5) + 1, archive: false };
+  return new Date(a, m - 1, j + n - 1);
 }
 
-const clePartie = () => `lcm-partie-${jour}`;
+function numeroDuJour() {
+  const auj = new Date();
+  const aujMinuit = new Date(auj.getFullYear(), auj.getMonth(), auj.getDate());
+  nAujourdhui = Math.round((aujMinuit - dateDuJour(1)) / 864e5) + 1;
+  // ?jour=N ouvre une archive. Les jours futurs sont refusés (pas de spoiler).
+  const p = parseInt(new URLSearchParams(location.search).get("jour"), 10);
+  if (p >= 1 && p < nAujourdhui) return { n: p, archive: true };
+  return { n: nAujourdhui, archive: false };
+}
+
+const clePartie = (n = jour) => `lcm-partie-${n}`;
 function sauver() { localStorage.setItem(clePartie(), JSON.stringify(partie)); }
-function chargerPartie() {
-  try { return JSON.parse(localStorage.getItem(clePartie())) || null; } catch { return null; }
+function chargerPartie(n = jour) {
+  try { return JSON.parse(localStorage.getItem(clePartie(n))) || null; } catch { return null; }
+}
+
+// ---------------------------------------------------------------------------
+// Archives : toutes les cartes passées, jouables à tout moment
+// ---------------------------------------------------------------------------
+function afficherArchives() {
+  const liste = $("liste-archives");
+  liste.innerHTML = "";
+  const fmt = { weekday: "short", day: "numeric", month: "short" };
+  for (let n = Math.min(nAujourdhui, D.planning.jours.length); n >= 1; n--) {
+    const p = chargerPartie(n);
+    let etat = "À jouer", classe = "a-jouer", reponse = "";
+    if (p && p.fini) {
+      const v = D.catalogue[decoder(D.planning.jours[n - 1], n)];
+      reponse = v ? v.court : "";
+      etat = p.gagne ? `Trouvé en ${p.essais.length}` : "Raté";
+      classe = p.gagne ? "gagne" : "perdu";
+    } else if (p && p.essais.length) {
+      etat = "En cours"; classe = "en-cours";
+    }
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <a href="${n === nAujourdhui ? "./" : `?jour=${n}`}" class="${n === jour ? "actuel" : ""}">
+        <span class="num">n°${n}</span>
+        <span class="quand">${n === nAujourdhui ? "Aujourd'hui" : dateDuJour(n).toLocaleDateString("fr-FR", fmt)}
+          ${reponse ? `<small>${reponse}</small>` : ""}</span>
+        <span class="etat ${classe}">${etat}</span>
+      </a>`;
+    liste.appendChild(li);
+  }
+  $("archives").showModal();
+  liste.querySelector(".actuel")?.scrollIntoView({ block: "center" });
 }
 
 function lireStats() {
@@ -368,6 +405,7 @@ function afficherFin() {
     <p class="source">${v.nom} · <a href="${v.source_url}" target="_blank" rel="noopener">${v.source}</a>
       ${v.annee && v.annee !== "—" ? `(${v.annee})` : ""}</p>
     <button class="bouton" id="partager" type="button">Partager mon score</button>
+    <p><button class="lien" id="autre-archive" type="button">Jouer une ancienne carte</button></p>
     ${archive ? `<p class="prochaine">Partie d'archive : hors statistiques.</p>` : `
     <div class="stats">
       <div><b>${s.jouees}</b><span>parties</span></div>
@@ -377,6 +415,7 @@ function afficherFin() {
     <p class="prochaine" id="prochaine"></p>`}`;
   zone.hidden = false;
   $("partager").addEventListener("click", partager);
+  $("autre-archive").addEventListener("click", afficherArchives);
   if (!archive) compteARebours();
 }
 
@@ -471,7 +510,11 @@ async function demarrer() {
     return;
   }
   mystere = decoder(code, jour);
-  $("numero").textContent = `n°${jour}${archive ? " (archive)" : ""}`;
+  $("numero").innerHTML = archive
+    ? `n°${jour} · ${dateDuJour(jour).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}
+       · <a href="./">carte du jour</a>`
+    : `n°${jour}`;
+  $("bouton-archives").addEventListener("click", afficherArchives);
   partie = chargerPartie() || { essais: [], fini: false, gagne: false, indices: 0 };
 
   // Les valeurs de la carte mystère ne s'affichent qu'une fois la partie finie.

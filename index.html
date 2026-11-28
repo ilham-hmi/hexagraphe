@@ -19,7 +19,12 @@
       <h1 class="logo">Hexagraphe</h1>
       <p class="numero" id="numero"></p>
     </div>
-    <span class="rond invisible" aria-hidden="true"></span>
+    <button class="rond" id="bouton-archives" type="button" aria-label="Archives" title="Archives">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/>
+      </svg>
+    </button>
   </header>
 
   <main>
@@ -60,6 +65,13 @@
     <p class="petit">Données : INSEE (Licence Ouverte), geo.api.gouv.fr, Open-Meteo (CC BY 4.0).
       Contours : france-geojson.</p>
     <form method="dialog"><button class="bouton">C'est parti !</button></form>
+  </dialog>
+
+  <dialog id="archives" class="aide-fenetre archives-fenetre">
+    <h2>Archives</h2>
+    <p class="petit">Rejouez les cartes des jours passés.</p>
+    <ol id="liste-archives" class="liste-archives"></ol>
+    <form method="dialog"><button class="bouton">Fermer</button></form>
   </dialog>
 
   <div id="infobulle" class="infobulle" hidden></div>

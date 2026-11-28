@@ -187,6 +187,29 @@ svg path.dep:hover { opacity: .75; }
 .aide-fenetre h2 { margin: 0 0 10px; font-weight: 900; }
 .aide-fenetre .petit { font-size: .78rem; color: var(--encre-3); }
 
+/* ---- Archives --------------------------------------------------------- */
+.rond { display: grid; place-items: center; }
+.numero a { color: var(--violet); }
+.lien { border: none; background: none; color: var(--violet); font-weight: 800; cursor: pointer;
+  text-decoration: underline; font-size: .9rem; padding: 4px; }
+.archives-fenetre { width: min(440px, 92vw); }
+.archives-fenetre .petit { margin-top: -4px; }
+.liste-archives { list-style: none; margin: 8px 0 4px; padding: 0; max-height: 58vh; overflow-y: auto; text-align: left; }
+.liste-archives a {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px;
+  color: var(--encre); text-decoration: none;
+}
+.liste-archives a:hover { background: var(--violet-doux); }
+.liste-archives a.actuel { background: var(--violet-doux); }
+.liste-archives .num { font-weight: 900; color: var(--violet); min-width: 46px; }
+.liste-archives .quand { flex: 1; font-weight: 700; line-height: 1.25; }
+.liste-archives small { display: block; font-weight: 600; color: var(--encre-3); }
+.liste-archives .etat { font-size: .78rem; font-weight: 800; padding: 3px 10px; border-radius: 99px; white-space: nowrap; }
+.etat.a-jouer { background: #f1eef8; color: var(--encre-2); }
+.etat.en-cours { background: #fff1b8; color: #7a5b00; }
+.etat.gagne { background: #d4f5e2; color: #17713f; }
+.etat.perdu { background: #ffe1e1; color: #b3261e; }
+
 /* ---- Divers ----------------------------------------------------------- */
 .infobulle {
   position: fixed; z-index: 20; pointer-events: none;
