@@ -129,24 +129,29 @@ svg path.dep:hover { opacity: .75; }
 .suggestions .vide { color: var(--encre-3); cursor: default; font-weight: 600; }
 
 /* ---- Indices ---------------------------------------------------------- */
-/* Indices : séparés des thèmes, juste sous la question */
-.indices { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0 0 12px; }
+/* Indices : trois cases toujours visibles, sous la question */
+.indices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
 .indice {
-  display: inline-flex; align-items: center; gap: 7px; border: none; background: none;
-  font-size: .8rem; font-weight: 800; color: var(--encre-3); padding: 0;
+  font: inherit; text-align: left; border-radius: 16px; padding: 9px 12px; min-height: 54px;
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
 }
-.indice svg { flex: none; }
+.indice .t { font-size: .68rem; font-weight: 900; text-transform: uppercase; letter-spacing: .05em; }
+.indice .v { font-size: .9rem; font-weight: 800; line-height: 1.2; }
+/* Verrouillé : pointillés */
+.indice.verrou { border: 2px dashed #d9d2ee; background: transparent; color: var(--encre-3); }
+/* Débloqué : bouton plein, cliquable */
 .indice.dispo {
-  font-size: .9rem; color: #6b4a00; cursor: pointer; padding: 8px 16px 8px 12px; border-radius: 99px;
-  background: linear-gradient(90deg, #ffe27a, #ffc94d); box-shadow: 0 6px 16px rgba(255, 180, 0, .35);
-  animation: appel 1.6s ease-in-out 2;
+  border: none; cursor: pointer; color: #fff;
+  background: linear-gradient(135deg, #7c5cff, #b45cff);
+  box-shadow: 0 8px 18px rgba(124, 92, 255, .35);
+  animation: appel 1.4s ease-in-out 2; transition: transform .12s;
 }
-.indice.dispo:hover { transform: translateY(-1px); }
-.indice.revele {
-  font-size: .88rem; color: var(--encre); background: #fff4c7; border-radius: 14px; padding: 7px 14px 7px 12px;
-}
-.indice.revele b { color: #8a5a00; }
-@keyframes appel { 50% { transform: scale(1.06); } }
+.indice.dispo .t { opacity: .85; }
+.indice.dispo:hover { transform: translateY(-2px); }
+/* Ouvert : l'indice lui-même */
+.indice.revele { background: var(--violet-doux); color: var(--encre); }
+.indice.revele .t { color: var(--violet); }
+@keyframes appel { 50% { transform: scale(1.05); } }
 
 /* ---- Essais ----------------------------------------------------------- */
 .essais { list-style: none; padding: 0; margin: 18px 0 0;
@@ -251,7 +256,11 @@ svg path.dep:hover { opacity: .75; }
   .entete { padding-top: 10px; }
   .logo { font-size: 2.1rem; }
   .carte-mystere { padding: 10px 10px 8px; }
-  .carte-mystere svg { max-height: 34vh; }
+  .carte-mystere svg { max-height: 30vh; }
+  .indices { gap: 6px; margin-bottom: 10px; }
+  .indice { min-height: 44px; padding: 6px 10px; border-radius: 14px; }
+  .indice .t { font-size: .62rem; }
+  .indice .v { font-size: .8rem; }
   .ou { display: none; }
   .question { margin: 0 0 10px; }
   .consigne { font-size: 1.1rem; }

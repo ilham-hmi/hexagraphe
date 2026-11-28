@@ -11,11 +11,11 @@
 
 const ESSAIS_MAX = 6;
 const CLE_PLANNING = "carte-mystere";          // identique à pipeline/build.py
-// Indices : débloqués après N mauvaises réponses.
+// Indices : chacun se débloque après N mauvaises réponses, puis s'ouvre d'un clic.
 const INDICES = [
   { apres: 2, titre: "Thème" },
-  { apres: 3, titre: "Valeur la plus haute" },
-  { apres: 4, titre: "Valeur la plus basse" },
+  { apres: 3, titre: "Carte proche" },
+  { apres: 4, titre: "Initiale" },
 ];
 // Rampe chaude jaune → orange → rose → violet. La clarté baisse régulièrement
 // d'un bout à l'autre : l'ordre reste lisible pour les daltoniens.
@@ -333,12 +333,31 @@ function afficherEssais() {
   });
 }
 
+/** Réponse non encore essayée qui ressemble le plus à la carte mystère. */
+function carteProche() {
+  return D.liste
+    .filter((v) => v.id !== mystere && !partie.essais.includes(v.id))
+    .map((v) => ({ v, r: correlation(v.id, mystere) }))
+    .sort((a, b) => Math.abs(b.r) - Math.abs(a.r))[0];
+}
+
 function texteIndice(k) {
   const v = D.catalogue[mystere];
-  const vals = D.valeurs[mystere];
-  if (k === 0) return `Thème : ${D.theme[v.theme].nom}`;
-  const i = k === 1 ? d3.maxIndex(vals) : d3.minIndex(vals);
-  return `${k === 1 ? "Plus haut" : "Plus bas"} : ${D.deps[i].nom}`;
+  if (k === 0) return D.theme[v.theme].nom;
+  if (k === 1) {
+    // Choisie au moment du clic puis mémorisée : l'indice ne change plus ensuite.
+    const p = D.catalogue[partie.proche];
+    const pct = Math.round(Math.abs(correlation(p.id, mystere)) * 100);
+    return `${p.court} · ${pct} %${correlation(p.id, mystere) < 0 ? " (inversée)" : ""}`;
+  }
+  return `Commence par « ${v.court[0].toUpperCase()} »`;
+}
+
+function ouvrirIndice(k) {
+  if (k === 1) partie.proche = carteProche().v.id;
+  partie.indices.push(k);
+  sauver();
+  afficherIndices();
 }
 
 function afficherIndices() {
@@ -346,33 +365,26 @@ function afficherIndices() {
   zone.innerHTML = "";
   if (partie.fini) return;
   const erreurs = partie.essais.length;
-  // Ampoule dessinée en SVG (pas d'emoji)
-  const ampoule = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>`;
-  // Indices déjà révélés : encadrés bien visibles
-  for (let k = 0; k < partie.indices; k++) {
-    const p = document.createElement("span");
-    p.className = "indice revele";
-    p.innerHTML = `${ampoule}<span><b>Indice ${k + 1}</b> · ${texteIndice(k)}</span>`;
-    zone.appendChild(p);
-  }
-  // Prochain indice : gros bouton jaune s'il est disponible, sinon une simple mention
-  const suivant = INDICES[partie.indices];
-  if (!suivant) return;
-  const b = document.createElement("button");
-  b.type = "button";
-  if (erreurs >= suivant.apres) {
-    b.className = "indice dispo";
-    b.innerHTML = `${ampoule}Voir un indice`;
-    b.addEventListener("click", () => { partie.indices++; sauver(); afficherIndices(); });
-  } else {
-    const n = suivant.apres - erreurs;
-    b.className = "indice";
-    b.innerHTML = `${ampoule}Indice débloqué dans ${n} essai${n > 1 ? "s" : ""}`;
-    b.disabled = true;
-  }
-  zone.appendChild(b);
+  // Trois cases toujours visibles : en pointillés (verrouillée), pleine (à ouvrir), ou ouverte.
+  INDICES.forEach((ind, k) => {
+    const el = document.createElement(partie.indices.includes(k) ? "div" : "button");
+    if (partie.indices.includes(k)) {
+      el.className = "indice revele";
+      el.innerHTML = `<span class="t">${ind.titre}</span><span class="v">${texteIndice(k)}</span>`;
+    } else if (erreurs >= ind.apres) {
+      el.type = "button";
+      el.className = "indice dispo";
+      el.innerHTML = `<span class="t">Indice ${k + 1}</span><span class="v">${ind.titre}</span>`;
+      el.addEventListener("click", () => ouvrirIndice(k));
+    } else {
+      const n = ind.apres - erreurs;
+      el.type = "button";
+      el.disabled = true;
+      el.className = "indice verrou";
+      el.innerHTML = `<span class="t">${ind.titre}</span><span class="v">dans ${n} essai${n > 1 ? "s" : ""}</span>`;
+    }
+    zone.appendChild(el);
+  });
 }
 
 function texteDePartage() {
@@ -381,7 +393,8 @@ function texteDePartage() {
   const bilan = partie.gagne
     ? `trouvée en ${partie.essais.length} essai${partie.essais.length > 1 ? "s" : ""}`
     : "pas trouvée";
-  const indices = partie.indices ? ` (${partie.indices} indice${partie.indices > 1 ? "s" : ""})` : "";
+  const nb = partie.indices.length;
+  const indices = nb ? ` (${nb} indice${nb > 1 ? "s" : ""})` : "";
   return `Hexagraphe n°${jour}\n${carres}\n${bilan}${indices}\n${location.origin}${location.pathname}`;
 }
 
@@ -520,7 +533,11 @@ async function demarrer() {
        · <a href="./">carte du jour</a>`
     : `n°${jour}`;
   $("bouton-archives").addEventListener("click", afficherArchives);
-  partie = chargerPartie() || { essais: [], fini: false, gagne: false, indices: 0 };
+  partie = chargerPartie() || { essais: [], fini: false, gagne: false, indices: [] };
+  // Anciennes sauvegardes : « indices » était un nombre (indices ouverts dans l'ordre).
+  if (typeof partie.indices === "number") {
+    partie.indices = Array.from({ length: Math.min(partie.indices, 1) }, (_, i) => i);
+  }
 
   // Les valeurs de la carte mystère ne s'affichent qu'une fois la partie finie.
   dessinerCarte($("carte-mystere"), mystere, { montrerValeurs: () => partie.fini });
