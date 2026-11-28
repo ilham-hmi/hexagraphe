@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>La Carte Mystère — devinez la carte du jour</title>
+  <meta name="description" content="Chaque jour, une carte de France colorée selon une statistique réelle. À vous de deviner laquelle !">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="entete">
+    <h1>La Carte Mystère <span id="numero" class="numero"></span></h1>
+    <p class="consigne">Que représente cette carte ? Chaque département est coloré selon une statistique réelle.
+      Plus c'est foncé, plus la valeur est élevée.</p>
+  </header>
+
+  <main>
+    <section class="mystere">
+      <figure class="carte-mystere">
+        <svg id="carte-mystere" role="img" aria-label="Carte mystère des départements"></svg>
+        <div class="degrade" aria-hidden="true"><span>faible</span><i></i><span>élevé</span></div>
+      </figure>
+
+      <div id="zone-saisie" class="zone-saisie">
+        <label for="saisie" class="essais-restants" id="essais-restants"></label>
+        <div class="saisie-conteneur">
+          <input id="saisie" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="Tapez une statistique : soleil, boulangeries, âge…"
+                 role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list">
+          <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+        </div>
+      </div>
+
+      <div id="indices" class="indices"></div>
+      <div id="fin" class="fin" hidden></div>
+    </section>
+
+    <section>
+      <h2 id="titre-essais" class="titre-essais" hidden>Vos essais</h2>
+      <ol id="essais" class="essais"></ol>
+    </section>
+  </main>
+
+  <footer class="pied">
+    <p>Proximité = corrélation de rang (Spearman) entre votre proposition et la carte mystère,
+      sur les 96 départements de métropole. « Inversée » : les deux cartes sont proches,
+      mais en négatif l'une de l'autre.</p>
+    <p>Données : INSEE (Licence Ouverte), geo.api.gouv.fr, Open-Meteo (CC BY 4.0).
+      Contours : france-geojson (G. David).</p>
+  </footer>
+
+  <div id="infobulle" class="infobulle" hidden></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="js/jeu.js"></script>
+</body>
+</html>
