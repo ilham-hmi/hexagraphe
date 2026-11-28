@@ -9,6 +9,11 @@
  */
 "use strict";
 
+// Numéro de version (?v=… dans index.html, changé à chaque publication par publier.ps1).
+// Il est ajouté aux fichiers de données : après une mise à jour, les navigateurs
+// les rechargent au lieu de réutiliser leur ancienne copie.
+const VERSION = new URL(document.currentScript.src).searchParams.get("v") || "";
+
 const ESSAIS_MAX = 6;
 const CLE_PLANNING = "carte-mystere";          // identique à pipeline/build.py
 // Indices : chacun se débloque après N mauvaises réponses, puis s'ouvre d'un clic.
@@ -65,7 +70,7 @@ function toast(message) {
 const D = {};   // toutes les données
 
 async function charger() {
-  const lire = (f) => fetch(`data/${f}`).then((r) => {
+  const lire = (f) => fetch(`data/${f}?v=${VERSION}`).then((r) => {
     if (!r.ok) throw new Error(`${f} : ${r.status}`);
     return r.json();
   });
